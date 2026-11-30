@@ -1,0 +1,11 @@
+global using System.Globalization;
+global using System.Security.Claims;
+global using Amazon.DynamoDBv2;
+global using Amazon.DynamoDBv2.Model;
+global using FluentValidation;
+global using Microsoft.AspNetCore.Http.HttpResults;
+global using Microsoft.Extensions.Options;
+global using Taprakit.Api.Auth;
+global using Taprakit.Api.Infrastructure;
+global using Taprakit.Api.Persistence;
+global using Taprakit.Api.Tracking;
