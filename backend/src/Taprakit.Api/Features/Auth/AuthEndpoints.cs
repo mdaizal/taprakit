@@ -13,10 +13,17 @@ internal sealed class LoginEndpoint : IEndpoint
             .WithName("Login")
             .WithSummary("Starts Google sign-in, then returns to the admin page");
 
-    private static ChallengeHttpResult Handle(string? returnUrl, IOptions<OwnerOptions> owner) =>
-        TypedResults.Challenge(
+    private static async Task<Results<ChallengeHttpResult, ProblemHttpResult>> Handle(
+        string? returnUrl, IOptions<OwnerOptions> owner, IAuthenticationSchemeProvider schemes)
+    {
+        if (await schemes.GetSchemeAsync(AuthSchemes.Google) is null)
+            return Problems.RuleBroken("auth.google-not-configured",
+                "Google sign-in is not set up. Set Authentication:Google:ClientId and ClientSecret in user secrets.");
+
+        return TypedResults.Challenge(
             new AuthenticationProperties { RedirectUri = owner.Value.FrontendUrl(returnUrl) },
             [AuthSchemes.Google]);
+    }
 }
 
 internal sealed class LogoutEndpoint : IEndpoint

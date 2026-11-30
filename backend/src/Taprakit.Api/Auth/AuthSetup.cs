@@ -17,7 +17,7 @@ internal static class AuthSetup
     {
         services.AddOptions<OwnerOptions>().Bind(configuration.GetSection(OwnerOptions.Section));
 
-        services.AddAuthentication(options =>
+        var authentication = services.AddAuthentication(options =>
             {
                 options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
                 // API calls without a session get 401 from the cookie handler, not a redirect to Google.
@@ -41,14 +41,22 @@ internal static class AuthSetup
                     context.Response.StatusCode = StatusCodes.Status403Forbidden;
                     return Task.CompletedTask;
                 };
-            })
-            .AddGoogle(options =>
+            });
+
+        // Without credentials the Google handler fails every request, so the public page would go down too.
+        // Leave it out instead; /auth/login then explains what to configure.
+        var clientId = configuration["Authentication:Google:ClientId"];
+        var clientSecret = configuration["Authentication:Google:ClientSecret"];
+        if (!string.IsNullOrWhiteSpace(clientId) && !string.IsNullOrWhiteSpace(clientSecret))
+        {
+            authentication.AddGoogle(options =>
             {
-                options.ClientId = configuration["Authentication:Google:ClientId"] ?? string.Empty;
-                options.ClientSecret = configuration["Authentication:Google:ClientSecret"] ?? string.Empty;
+                options.ClientId = clientId;
+                options.ClientSecret = clientSecret;
                 options.ClaimActions.MapJsonKey("picture", "picture");
                 options.Events.OnTicketReceived = RejectStrangers;
             });
+        }
 
         services.AddSingleton<IAuthorizationHandler, OwnerRequirementHandler>();
         services.AddAuthorizationBuilder()
